@@ -439,7 +439,11 @@ void RTCPInstance::incomingReportHandler1() {
       envir() << "RTCPInstance error: Hit limit when reading incoming packet over TCP. (fNumBytesAlreadyRead ("
 	      << fNumBytesAlreadyRead << ") >= maxRTCPPacketSize (" << maxRTCPPacketSize
 	      << ")).  The remote endpoint is using a buggy implementation of RTP/RTCP-over-TCP.  Please upgrade it!\n";
-      break;
+      // Reset the buffer state and return: if we only "break" the rest of the oversized packet is
+      // read as the start of the next one and we are called again and again (CPU spinning).
+      // We will be called again when new data arrives.
+      fNumBytesAlreadyRead = 0;
+      return;
     }
 
     unsigned numBytesRead;
