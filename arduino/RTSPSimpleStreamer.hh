@@ -42,19 +42,13 @@ struct RTSPSimpleStreamerConfig {
  */
 class RTSPSimpleStreamer {
  public:
-  RTSPSimpleStreamer(FileDriver& driver, int granularity=1000) {
-    ::set555FileDriver(driver);
-    // Begin by setting up our usage environment:
-    TaskScheduler* scheduler = SimpleTaskScheduler::createNew(granularity);
-    env = BasicUsageEnvironment::createNew(*scheduler);
-  }
+  /// The constructors only remember the driver: all setup and allocations
+  /// are done in begin()
+  RTSPSimpleStreamer(FileDriver& driver, int granularity=1000)
+      : driver(&driver), granularity(granularity) {}
 
-  RTSPSimpleStreamer(FileDriver* driver, int granularity=1000) {
-    ::set555FileDriver(*driver);
-    // Begin by setting up our usage environment:
-    TaskScheduler* scheduler = BasicTaskScheduler::createNew(granularity);
-    env = BasicUsageEnvironment::createNew(*scheduler);
-  }
+  RTSPSimpleStreamer(FileDriver* driver, int granularity=1000)
+      : driver(driver), granularity(granularity) {}
 
   virtual RTSPSimpleStreamerConfig defaultConfig() {
     RTSPSimpleStreamerConfig cfg;
@@ -64,6 +58,10 @@ class RTSPSimpleStreamer {
   virtual bool begin(RTSPSimpleStreamerConfig config) {
     LOG("begin\n");
     this->cfg = config;
+
+    if (!setupEnvironment()) {
+      return false;
+    }
 
     if (cfg.filePath == nullptr) {
       LOG("fileName must be defined\n");
@@ -121,10 +119,10 @@ class RTSPSimpleStreamer {
   virtual bool play() = 0;
 
   /// calls the scheduler's event loop - does not return!
-  virtual void doEventLoop() { env->taskScheduler().doEventLoop(); }
+  virtual void doEventLoop() { if (env) env->taskScheduler().doEventLoop(); }
 
   /// execute singleStep for ARDUINO loop()
-  virtual void singleStep(unsigned delay=0) { static_cast<SimpleTaskScheduler&>(env->taskScheduler()).SingleStep(delay);}
+  virtual void singleStep(unsigned delay=0) { if (env) static_cast<SimpleTaskScheduler&>(env->taskScheduler()).SingleStep(delay);}
 
   virtual const char* hostName() {
     return (const char*)CNAME;
@@ -132,6 +130,8 @@ class RTSPSimpleStreamer {
 
  protected:
   RTSPSimpleStreamerConfig cfg;
+  FileDriver* driver = nullptr;
+  int granularity = 1000;
   UsageEnvironment* env = nullptr;
   RTPSink* sink = nullptr;
   RTCPInstance* rtcpInstance = nullptr;
@@ -140,6 +140,19 @@ class RTSPSimpleStreamer {
   RTSPServer* rtspServer = nullptr;
   MediaSource* source = nullptr;
   unsigned char CNAME[MAX_CNAME_LEN + 1] = {0};
+
+  /// Registers the file driver and creates the scheduler and environment (once)
+  virtual bool setupEnvironment() {
+    if (env != nullptr) return true;
+    if (driver == nullptr) {
+      LOG("file driver must be defined\n");
+      return false;
+    }
+    ::set555FileDriver(*driver);
+    TaskScheduler* scheduler = SimpleTaskScheduler::createNew(granularity);
+    env = BasicUsageEnvironment::createNew(*scheduler);
+    return env != nullptr;
+  }
 
   /// assign source and sink (creats rtcpInstance)
   virtual bool setupFileFormat() = 0;
