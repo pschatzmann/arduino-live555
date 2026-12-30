@@ -1056,7 +1056,7 @@ char const* timestampString() {
   // a timestamp string just using the integer and fractional parts
   // of "tvNow":
   static char timeString[50];
-  sprintf(timeString, "%lu.%06ld", tvNow.tv_sec, tvNow.tv_usec);
+  sprintf(timeString, "%lu.%06ld", (unsigned long)tvNow.tv_sec, (long)tvNow.tv_usec);
 #endif
 
   return (char const*)&timeString;

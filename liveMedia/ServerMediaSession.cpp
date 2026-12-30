@@ -300,7 +300,7 @@ char* ServerMediaSession::generateSDPDescription(int addressFamily) {
 
     // Generate the SDP prefix (session-level lines):
     int len = snprintf(sdp, sdpLength, sdpPrefixFmt,
-	     fCreationTime.tv_sec, fCreationTime.tv_usec, // o= <session id>
+	     (long)fCreationTime.tv_sec, (long)fCreationTime.tv_usec, // o= <session id> (cast: time_t is 64 bit on newer ESP32 toolchains, "%ld" is 32 bit)
 	     1, // o= <version> // (needs to change if params are modified)
 	     addressFamily == AF_INET ? "IP4" : "IP6", // o= <address family>
 	     ipAddressStr.val(), // o= <address>

@@ -112,7 +112,17 @@ protected:
 */
 class FileDriverSDMMC : public FileDriver {
 public:
-  FileDriverSDMMC(const char *path = "/sdmmc") : FileDriver(path) {}
+  /// @param path   mount point, e.g. "/sdmmc": the file names are resolved relative to it
+  /// @param mode1bit true: use only the data line D0 (e.g. when the card is wired like a SPI card)
+  /// @param clk,cmd,d0 optional pins (-1: use the default pins)
+  FileDriverSDMMC(const char *path = "/sdmmc", bool mode1bit = false,
+                  int clk = -1, int cmd = -1, int d0 = -1)
+      : FileDriver(path) {
+    this->mode1bit = mode1bit;
+    this->clk = clk;
+    this->cmd = cmd;
+    this->d0 = d0;
+  }
 
   FILE *fopen(const char *file, const char *mode = "r") {
     if (!is_setup)
@@ -122,10 +132,15 @@ public:
 
 protected:
   bool is_setup = false;
+  bool mode1bit = false;
+  int clk = -1, cmd = -1, d0 = -1;
 
   void setup() {
+    if (clk >= 0 && cmd >= 0 && d0 >= 0) {
+      SD_MMC.setPins(clk, cmd, d0);
+    }
     // start sdmmc on mount point
-    if (SD_MMC.begin("/sdmmc")) {
+    if (SD_MMC.begin(path, mode1bit)) {
       is_setup = true;
     } else {
       LOG("SDMMC.begin failed");

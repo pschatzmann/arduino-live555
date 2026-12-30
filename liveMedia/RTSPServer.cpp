@@ -60,8 +60,22 @@ char* RTSPServer
   char* urlPrefix = rtspURLPrefix(clientSocket, useIPv6);
   char const* sessionName = serverMediaSession->streamName();
   
-  char* resultURL = new char[strlen(urlPrefix) + strlen(sessionName) + 1];
-  sprintf(resultURL, "%s%s", urlPrefix, sessionName);
+  // Percent-encode the stream name (e.g. spaces in file names): URLs must not contain them
+  // (the server decodes them again in parseRTSPRequestString())
+  char* resultURL = new char[strlen(urlPrefix) + 3*strlen(sessionName) + 1];
+  char* out = resultURL;
+  for (char const* p = urlPrefix; *p != '\0'; ++p) *out++ = *p;
+  for (char const* p = sessionName; *p != '\0'; ++p) {
+    unsigned char c = (unsigned char)*p;
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+	c == '/' || c == '-' || c == '_' || c == '.' || c == '~') {
+      *out++ = (char)c;
+    } else {
+      static char const hex[] = "0123456789ABCDEF";
+      *out++ = '%'; *out++ = hex[c >> 4]; *out++ = hex[c & 0xF];
+    }
+  }
+  *out = '\0';
   
   delete[] urlPrefix;
   return resultURL;
