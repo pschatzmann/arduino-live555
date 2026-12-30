@@ -34,15 +34,6 @@ Tested on an ESP32 (Arduino ESP32 core 4.0.0) with an SD card:
 - The multicast MP3 streamer works: a 128 kbps MP3 is sent in real time without packet loss.
 - The multicast WAV streamer works: even a 24 bit / 48 kHz stereo file (2.3 Mbit/s) is sent in real time without packet loss.
 
-The earlier problems with the streaming (crashes and breaking up sound) were caused by configuration and porting bugs, which are fixed:
-
-- `RTP_PAYLOAD_PREFERRED_SIZE` was larger than `RTP_PAYLOAD_MAX_SIZE`. The packet buffer was therefore never allocated and the first packet crashed the ESP32.
-- `OutPacketBuffer::maxSize` was fixed to 2 MB, which can not be allocated on an ESP32. It is now taken from `MAX_SIZE_555` in [Config.hh](UsageEnvironment/include/Config.hh).
-- The streamer classes were still using the old `AbstractFile` and did not compile with the `FileDriver` file abstraction.
-- `time_t` is 64 bit in the current ESP32 toolchain: printing it with `%ld` crashed the generation of the SDP description (DESCRIBE).
-- File names with spaces (or other characters that are URL encoded) were not found by the RTSP server, and the RTSP URLs that were sent back to the client were not URL encoded.
-- Each `select()` call takes about 0.5 ms on the ESP32, even with a 0 timeout, and was called 4 times per packet. For high bitrate streams (e.g. 24 bit / 48 kHz PCM with more than 200 packets per second) this was too slow and the stream played only at about 70% of the real speed. The `SimpleTaskScheduler` now processes all due tasks first and polls the sockets at most every 2 ms.
-- On the desktop, `NetCommon.cpp` (Arduino only) redefined `close()` which resulted in an endless recursion.
 
 ### Quick Start: RTSP Media Server
 
