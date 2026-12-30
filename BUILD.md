@@ -7,7 +7,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 Options: `-DLIVE555_BUILD_TESTPROGS=OFF`, `-DLIVE555_BUILD_SERVERS=OFF`, `-DLIVE555_USE_OPENSSL=OFF`.
-The old genMakefiles/make based build has been replaced by CMake. Other projects can use the library with
+The old genMakefiles/make based build (and its config.* platform files) has been replaced by CMake. Other projects can use the library with
 `add_subdirectory(arduino-live555)` and `target_link_libraries(app PRIVATE live555::live555)`.
 
 You will find various executables:
