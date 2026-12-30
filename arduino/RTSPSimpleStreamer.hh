@@ -42,15 +42,15 @@ struct RTSPSimpleStreamerConfig {
  */
 class RTSPSimpleStreamer {
  public:
-  RTSPSimpleStreamer(AbstractFile& driver, int granularity=1000) {
-    ::set555FileDriver(&driver);
+  RTSPSimpleStreamer(FileDriver& driver, int granularity=1000) {
+    ::set555FileDriver(driver);
     // Begin by setting up our usage environment:
     TaskScheduler* scheduler = SimpleTaskScheduler::createNew(granularity);
     env = BasicUsageEnvironment::createNew(*scheduler);
   }
 
-  RTSPSimpleStreamer(AbstractFile* driver, int granularity=1000) {
-    ::set555FileDriver(driver);
+  RTSPSimpleStreamer(FileDriver* driver, int granularity=1000) {
+    ::set555FileDriver(*driver);
     // Begin by setting up our usage environment:
     TaskScheduler* scheduler = BasicTaskScheduler::createNew(granularity);
     env = BasicUsageEnvironment::createNew(*scheduler);
@@ -226,9 +226,9 @@ class RTSPSimpleStreamer {
  */
 class SimpleMP3Streamer : public RTSPSimpleStreamer {
  public:
-  SimpleMP3Streamer(AbstractFile& driver) : RTSPSimpleStreamer(driver) {}
+  SimpleMP3Streamer(FileDriver& driver) : RTSPSimpleStreamer(driver) {}
 
-  SimpleMP3Streamer(AbstractFile* driver) : RTSPSimpleStreamer(driver) {}
+  SimpleMP3Streamer(FileDriver* driver) : RTSPSimpleStreamer(driver) {}
 
   bool play() {
     // Open the file as a 'MP3 file source':
@@ -298,9 +298,9 @@ class SimpleMP3Streamer : public RTSPSimpleStreamer {
  */
 class SimplePCMStreamer : public RTSPSimpleStreamer {
  public:
-  SimplePCMStreamer(AbstractFile& driver) : RTSPSimpleStreamer(driver) {}
+  SimplePCMStreamer(FileDriver& driver) : RTSPSimpleStreamer(driver) {}
 
-  SimplePCMStreamer(AbstractFile* driver) : RTSPSimpleStreamer(driver) {}
+  SimplePCMStreamer(FileDriver* driver) : RTSPSimpleStreamer(driver) {}
 
   bool play() {
     *env << "Beginning streaming...\n";
@@ -472,9 +472,9 @@ class SimplePCMStreamer : public RTSPSimpleStreamer {
  */
 class SimpleWAVStreamer : public SimplePCMStreamer {
  public:
-  SimpleWAVStreamer(AbstractFile& driver) : SimplePCMStreamer(driver) {}
+  SimpleWAVStreamer(FileDriver& driver) : SimplePCMStreamer(driver) {}
 
-  SimpleWAVStreamer(AbstractFile* driver) : SimplePCMStreamer(driver) {}
+  SimpleWAVStreamer(FileDriver* driver) : SimplePCMStreamer(driver) {}
 
  protected:
   virtual AudioInputDevice *createSource() {

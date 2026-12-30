@@ -19,6 +19,7 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 // Implementation
 
 #include "MediaSink.hh"
+#include "Config.hh"
 #include "GroupsockHelper.hh"
 #include <string.h>
 
@@ -110,7 +111,13 @@ Boolean MediaSink::isRTPSink() const {
 
 ////////// OutPacketBuffer //////////
 
-unsigned OutPacketBuffer::maxSize = 2000000; // by default
+// Default size of the output buffer. Config.hh provides MAX_SIZE_555: 2000000 on desktop
+// and a small value on the ESP32, where a 2MB allocation fails (and, without exceptions,
+// new returns NULL which then crashes in enqueue()).
+#ifndef MAX_SIZE_555
+#define MAX_SIZE_555 2000000
+#endif
+unsigned OutPacketBuffer::maxSize = MAX_SIZE_555; // by default
 
 OutPacketBuffer
 ::OutPacketBuffer(unsigned preferredPacketSize, unsigned maxPacketSize, unsigned maxBufferSize)

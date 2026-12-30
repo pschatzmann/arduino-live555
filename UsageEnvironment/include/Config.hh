@@ -35,18 +35,24 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
     #define REQUEST_BUFFER_SIZE 1024*4 // for incoming requests
     #define RESPONSE_BUFFER_SIZE 1024*4
 
-    // Activate DEBUG messages
+    // DEBUG messages: they print on every packet, which slows down real time streaming.
+    // Activate them only when needed with #define LIVE555_DEBUG
+    #ifdef LIVE555_DEBUG
     #define DEBUG
     #define DEBUG_ERRORS
     #define DEBUG_PRINT_NPT
     #define DEBUG_PRINT_EACH_RECEIVED_FRAME
     #define DEBUG_SEND
     #define DEBUG_PARSE
+    #endif
 
     #define MAX_CNAME_LEN 100
     // by default, print verbose output from each "RTSPClient"
     #define RTSP_CLIENT_VERBOSITY_LEVEL 1
 
+    // The preferred size must not be larger than the max size: otherwise
+    // MultiFramedRTPSink::setPacketSizes() silently returns and the output buffer is never allocated
+    #define RTP_PAYLOAD_MAX_SIZE 1456
     #define RTP_PAYLOAD_PREFERRED_SIZE 1456
     // activate stdio abstraction layer
     #define SOCKLEN_T uint32_t
