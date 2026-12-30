@@ -1,17 +1,20 @@
 # Build Instructions
 
 ```bash
-./genMakefiles linux
-make -j4
+cmake -S . -B build
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
 ```
 
-Replace "linux" with your platform, e.g. avr32-linux, cygwin, freebsd, iphoneos, linux, linux-64bit, macosx, openbsd, solaris-64bit, etc (see config.PLATFORM files)
+Options: `-DLIVE555_BUILD_TESTPROGS=OFF`, `-DLIVE555_BUILD_SERVERS=OFF`, `-DLIVE555_USE_OPENSSL=OFF`.
+The old genMakefiles/make based build (and its config.* platform files) has been replaced by CMake. Other projects can use the library with
+`add_subdirectory(arduino-live555)` and `target_link_libraries(app PRIVATE live555::live555)`.
 
 You will find various executables:
 
- * ./testProgs - contain various programs such as testRTSPClient to receive an RTSP stream
- * ./proxyServer/live555ProxyServer - a great RTSP proxy server
- * ./mediaServer/live555MediaServer - an RTSP media server for serving static files over RTSP
+ * build/ - contains the test programs such as testRTSPClient to receive an RTSP stream
+ * build/live555ProxyServer - a great RTSP proxy server
+ * build/live555MediaServer - an RTSP media server for serving static files over RTSP
 
 # Changes to Master
 

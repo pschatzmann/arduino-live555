@@ -118,7 +118,9 @@ void OnDemandServerMediaSubsession
     streamToken = fLastStreamToken;
   } else {
     // Normal case: Create a new media source:
-    unsigned streamBitrate;
+    // Initialise the out-parameter of createNewStreamSource(): some subclasses return NULL without
+    // writing it, and it is used below to compute "rtpBufSize" (upstream issue #65: uninitialised read)
+    unsigned streamBitrate = 0;
     FramedSource* mediaSource
       = createNewStreamSource(clientSessionId, streamBitrate);
 
@@ -138,6 +140,7 @@ void OnDemandServerMediaSubsession
 	  serverRTPPort = serverPortNum;
 	  rtpGroupsock = createGroupsock(nullAddress(destinationAddress.ss_family), serverRTPPort);
 	  if (rtpGroupsock->socketNum() >= 0) break; // success
+	  delete rtpGroupsock; // the bind failed on this port: free the groupsock before we try the next one
 	}
 
 	udpSink = BasicUDPSink::createNew(envir(), rtpGroupsock);
@@ -211,7 +214,10 @@ void OnDemandServerMediaSubsession
   } else { // TCP
     destinations = new Destinations(tcpSocketNum, rtpChannelId, rtcpChannelId, tlsState);
   }
-  fDestinationsHashTable->Add((char const*)clientSessionId, destinations);
+  // HashTable::Add returns the pre-existing value for a duplicate key (a client that sends SETUP twice
+  // for the same session): free the entry that was displaced
+  Destinations* previous = (Destinations*)fDestinationsHashTable->Add((char const*)clientSessionId, destinations);
+  delete previous;
 }
 
 void OnDemandServerMediaSubsession::startStream(unsigned clientSessionId,

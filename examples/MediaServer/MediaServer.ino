@@ -32,9 +32,9 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #define PIN_SD_CARD_MOSI 15
 #define PIN_SD_CARD_CLK  14
 
-const char *ssid = "ssid";
+const char *ssid = "SSID"; // your WiFi network
 const char *password = "password";
-FileDriverSD fd(PIN_SD_CARD_CS, "/sd/test/"); // use files in /test subdirectory
+FileDriverSD fd(PIN_SD_CARD_CS, "/sd"); // file names are resolved relative to the root of the SD card
 SimpleTaskScheduler *scheduler = nullptr;
 UsageEnvironment *env = nullptr;
 UserAuthenticationDatabase *authDB = nullptr;
@@ -43,6 +43,9 @@ void setup() {
   Serial.begin(115200);
   // setup vfs for SD on the ESP32
   SPI.begin(PIN_SD_CARD_CLK, PIN_SD_CARD_MISO, PIN_SD_CARD_MOSI, PIN_SD_CARD_CS);
+  if (!SD.begin(PIN_SD_CARD_CS)) {
+    Serial.println("SD.begin failed");
+  }
   set555FileDriver(fd);
 
   // Begin by setting up our usage environment:
@@ -80,8 +83,8 @@ void setup() {
 
   char *urlPrefix = rtspServer->rtspURLPrefix();
   *env << "Play streams from this server using the URL\n\t" << urlPrefix
-       << "<filename>\nwhere <filename> is a file present in the current "
-          "directory.\n";
+       << "<filename>\nwhere <filename> is a file on the SD card, e.g. "
+       << urlPrefix << "Music/song.mp3 (write spaces as %20).\n";
   *env << "Each file's type is inferred from its name suffix:\n";
   *env << "\t\".264\" => a H.264 Video Elementary Stream file\n";
   *env << "\t\".265\" => a H.265 Video Elementary Stream file\n";
