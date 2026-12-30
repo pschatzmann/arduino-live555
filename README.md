@@ -6,13 +6,13 @@ It is used internally by well-known software such as VLC and mplayer.
 
 In order to make the library available for Arduino I have 
 
-- Created the src directory with symlinks to all source files
+- Created the src directory with small wrapper files that `#include` the original sources (no symlinks are used, so the library also works on file systems without symlink support)
 - Deactivated exceptions (with the help of #defines)
 - Used lwip as network interface
 - Replaced printf(stderr, ...) with a separate LOG() method, so that we can handle them properly in Arduino
 - Renamed inet.c to inet.cpp so that we can use c++ classes
 - Applied plenty of additional corrections, so that the library runs on an Arduino-ESP32 
-- Used a [file abstraction layer](https://pschatzmann.github.io/live555/html/class_abstract_file.html#details) to replace the stdio.h operations so that we can use different SD libraries
+- Used a file abstraction layer (`FileDriver`) to replace the stdio.h operations so that we can use different SD libraries
 
 The biggest challenge was with the last point. Unfortunately Arduino does not provide a proper stdio.h implementation that can be used to access files. On the other hand most projects assume that stdio.h is available and therfore do not use any additional abstraction layer: live555 is here not an exception.
 
@@ -70,7 +70,7 @@ and then `ffplay -protocol_whitelist file,udp,rtp stream.sdp`.
 
 ### Tips
 
-- Define the streamer (e.g. `SimpleMP3Streamer`) in `setup()` and not as a global variable: the constructor allocates memory and uses the network stack, which is not yet available during the static initialization.
+- `SimpleMP3Streamer` and the other simple streamers only remember the file driver in the constructor: all setup and allocations (scheduler, environment, sockets) happen in `begin()`, so they are safe to define as global variables. Call `begin()` from `setup()` after the network is up.
 - Switch off the WiFi power saving with `WiFi.setSleep(false)` to get a stable real time stream.
 - The detailed debug logging (printed for each packet) is switched off. Activate it only for debugging with `#define LIVE555_DEBUG` (e.g. with the build flag `-DLIVE555_DEBUG`).
 - For high bitrates read the SD card with `SD_MMC` (1 bit mode: 1.2 MB/s) instead of SPI (327 KB/s with the default settings, 826 KB/s with `SD.begin(cs, SPI, 20000000)`), e.g. `FileDriverSDMMC fd("/sdcard", true, 14, 15, 2);` for a SPI SD card module that is connected to CLK=14, MOSI=15, MISO=2 and CS=13: these are the pins of the SDMMC slot 1. A card that has been used with SPI stays in SPI mode until its power is cut: power cycle the board (unplug USB) before you use `SD_MMC`.

@@ -39,19 +39,13 @@ struct SimpleStreamerConfig {
  */
 class SimpleStreamer {
  public:
-  SimpleStreamer(FileDriver& driver, int granularity=1000) {
-    ::set555FileDriver(driver);
-    // Begin by setting up our usage environment:
-    TaskScheduler* scheduler = BasicTaskScheduler::createNew(granularity);
-    env = BasicUsageEnvironment::createNew(*scheduler);
-  }
+  /// The constructors only remember the driver: all setup and allocations
+  /// are done in begin()
+  SimpleStreamer(FileDriver& driver, int granularity=1000)
+      : driver(&driver), granularity(granularity) {}
 
-  SimpleStreamer(FileDriver* driver, int granularity=1000) {
-    ::set555FileDriver(*driver);
-    // Begin by setting up our usage environment:
-    TaskScheduler* scheduler = BasicTaskScheduler::createNew(granularity);
-    env = BasicUsageEnvironment::createNew(*scheduler);
-  }
+  SimpleStreamer(FileDriver* driver, int granularity=1000)
+      : driver(driver), granularity(granularity) {}
 
   virtual SimpleStreamerConfig defaultConfig() {
     SimpleStreamerConfig cfg;
@@ -61,6 +55,10 @@ class SimpleStreamer {
   virtual bool begin(SimpleStreamerConfig config) {
     LOG("begin\n");
     this->cfg = config;
+
+    if (!setupEnvironment()) {
+      return false;
+    }
 
     if (cfg.filePath == nullptr) {
       LOG("fileName must be defined\n");
@@ -116,10 +114,10 @@ class SimpleStreamer {
   virtual bool play() = 0;
 
   /// calls the scheduler's event loop - does not return!
-  virtual void doEventLoop() { env->taskScheduler().doEventLoop(); }
+  virtual void doEventLoop() { if (env) env->taskScheduler().doEventLoop(); }
 
   /// execute singleStep for ARDUINO loop()
-  virtual void singleStep(unsigned delay=0) { env->taskScheduler().singleStep(delay);}
+  virtual void singleStep(unsigned delay=0) { if (env) env->taskScheduler().singleStep(delay);}
 
   virtual const char* hostName() {
     return (const char*)CNAME;
@@ -127,6 +125,8 @@ class SimpleStreamer {
 
  protected:
   SimpleStreamerConfig cfg;
+  FileDriver* driver = nullptr;
+  int granularity = 1000;
   UsageEnvironment* env = nullptr;
   RTPSink* sink = nullptr;
   RTCPInstance* rtcpInstance = nullptr;
@@ -135,6 +135,19 @@ class SimpleStreamer {
   RTSPServer* rtspServer = nullptr;
   MediaSource* source = nullptr;
   unsigned char CNAME[MAX_CNAME_LEN + 1] = {0};
+
+  /// Registers the file driver and creates the scheduler and environment (once)
+  virtual bool setupEnvironment() {
+    if (env != nullptr) return true;
+    if (driver == nullptr) {
+      LOG("file driver must be defined\n");
+      return false;
+    }
+    ::set555FileDriver(*driver);
+    TaskScheduler* scheduler = BasicTaskScheduler::createNew(granularity);
+    env = BasicUsageEnvironment::createNew(*scheduler);
+    return env != nullptr;
+  }
 
   /// assign source and sink (creats rtcpInstance)
   virtual bool setupFileFormat() = 0;

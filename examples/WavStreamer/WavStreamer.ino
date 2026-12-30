@@ -37,8 +37,8 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #include "RTSPSimpleStreamer.hh"
 
 FileDriverSDMMC fd("/sdcard", true /* 1 bit mode */, 14 /* clk */, 15 /* cmd */, 2 /* d0 */);
-// Create the streamer in setup(): it can not be constructed during the static initialization
-SimpleWAVStreamer *streamer = nullptr;
+// The constructor does no setup or allocations: this is all done in begin()
+SimpleWAVStreamer streamer(fd);
 
 void setup() {
   Serial.begin(115200);
@@ -53,17 +53,16 @@ void setup() {
   WiFi.setSleep(false);
   Serial.println(WiFi.localIP());
 
-  streamer = new SimpleWAVStreamer(fd);
-  auto cfg = streamer->defaultConfig();
+  auto cfg = streamer.defaultConfig();
   cfg.destinationAddress = "239.255.42.43"; // multicast address
   cfg.filePath = "/test/test.wav"; // relative to the root of the SD card
   cfg.isAutoRestart = true;
 
-  if (streamer->begin(cfg)) {
-    streamer->play();
+  if (streamer.begin(cfg)) {
+    streamer.play();
   }
 }
 
 void loop() {
-  streamer->singleStep();
+  streamer.singleStep();
 }

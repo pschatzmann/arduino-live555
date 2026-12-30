@@ -33,8 +33,8 @@ along with this library; if not, write to the Free Software Foundation, Inc.,
 #define PIN_SD_CARD_CLK  14
 
 FileDriverSD fd(PIN_SD_CARD_CS, "/sd"); // file names are resolved relative to the root of the SD card
-// Create the streamer in setup(): it can not be constructed during the static initialization
-SimpleMP3Streamer *streamer = nullptr;
+// The constructor does no setup or allocations: this is all done in begin()
+SimpleMP3Streamer streamer(fd);
 
 void setup() {
   Serial.begin(115200);
@@ -55,17 +55,16 @@ void setup() {
   WiFi.setSleep(false);
   Serial.println(WiFi.localIP());
 
-  streamer = new SimpleMP3Streamer(fd);
-  auto cfg = streamer->defaultConfig();
+  auto cfg = streamer.defaultConfig();
   cfg.destinationAddress = "239.255.42.42"; // multicast address
   cfg.filePath = "/test/test.mp3"; // relative to the root of the SD card
   cfg.isAutoRestart = true;
 
-  if (streamer->begin(cfg)) {
-    streamer->play();
+  if (streamer.begin(cfg)) {
+    streamer.play();
   }
 }
 
 void loop() {
-  streamer->singleStep();
+  streamer.singleStep();
 }
